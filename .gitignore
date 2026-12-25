@@ -1,0 +1,4 @@
+.env
+*.sql
+messag-local-root.crt
+.DS_Store

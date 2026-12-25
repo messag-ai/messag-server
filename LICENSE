@@ -1,0 +1,86 @@
+messag.ai Software Licence (Free Use), version 1.0
+Copyright (c) 2026 EL Nova Labs. All rights reserved, except as granted below.
+
+Version: 1.0  Effective date: 8 December 2026
+
+## 1. Who this is between
+This licence is between **EL Nova Labs** ("we", "us") and the person or organisation that installs or uses the Software ("you"). If you accept it for an organisation, you confirm you can bind it, and "you" means that organisation.
+
+## 2. What "Software" means
+"Software" means the messag.ai software we make available, in object code (compiled) form only, including:
+- the **server** (container images and binaries, for example on GitHub Container Registry), with its web portal;
+- the **client**: the `messag` package (npm), which connects your AI apps (for example Claude Desktop, Claude Code, Codex, Antigravity and Grok Build), including the Claude Desktop extension (.mcpb);
+- its documentation, configuration files, and any updates we provide.
+
+It does not include the hosted service at app.messag.ai, which is covered by our Terms of Service, or the third-party components described in section 6.
+
+## 3. Accepting this licence
+By downloading, installing, copying or using the Software, you accept this licence. If you don't accept it, don't install or use the Software.
+
+## 4. What you may do
+We grant you a free, non-exclusive, non-transferable, non-sublicensable, worldwide licence, for as long as this licence lasts, to:
+1. install and use the **client** to connect your AI apps to the hosted service or to a messag.ai server you are allowed to use;
+2. install and run the **server** on infrastructure you control, for the **internal use of your own organisation** (including your employees and contractors working for you);
+3. make copies only as needed for that installation and use, plus reasonable backup copies.
+
+## 5. What you may not do
+Except as section 6 or the law expressly allows, you must not:
+1. copy the Software beyond what section 4 allows;
+2. modify, adapt, translate or create derivative works of the Software;
+3. reverse engineer, decompile or disassemble the Software, or try to derive its source code, **except to the extent the applicable law permits this despite this restriction** (for example, for interoperability under section 52(1)(ab) of India's Copyright Act, 1957, or Article 6 of EU Directive 2009/24/EC);
+4. sell, rent, lease, lend, sublicense, distribute, publish or otherwise give the Software to anyone else;
+5. host, operate or offer the Software, or any service built on it, **for third parties** (for example as a hosted or managed service, or to other organisations), without our written permission;
+6. remove or change any copyright, trademark or licence notices;
+7. get around, disable or interfere with licence checks, minimum-version checks or other technical limits in the Software;
+8. use the Software in breach of any law, including export-control and sanctions law.
+
+## 6. Third-party components
+The Software includes open-source components that are licensed to you under their own licences, listed in the **THIRD-PARTY-NOTICES** file shipped with the Software. Nothing in this licence limits rights those licences give you. Where a component's licence (for example the GNU LGPL 2.1 of MariaDB Connector/J) lets you replace or modify that component, or requires that you be allowed to reverse engineer for debugging such changes, those rights apply to that component despite section 5.
+
+## 7. Ownership and trademarks
+- We and our licensors keep all rights, title and interest in the Software, including copyright. The Software is licensed, not sold. Every right not expressly granted here is reserved.
+- This licence gives you no right to use the names or logos "messag.ai" or "messag", except to say truthfully that you use the Software.
+
+## 8. Feedback
+If you send us ideas or suggestions, we may use them freely, without any obligation to you.
+
+## 9. Updates and supported versions
+- We may release updates and may publish a **minimum supported version** in a public version file.
+- Versions older than the minimum supported version may stop working until you update. You agree to keep the Software reasonably up to date.
+- We may stop offering the Software, or any version of it, at any time.
+
+## 10. Your data
+- When you self-host the server, **you control the data it stores and you are responsible for it**, including its security, backups and compliance with data-protection law. Our Privacy Policy does not cover your installation.
+- The Software reads a public version file on app.messag.ai to check for updates and the minimum supported version; a self-hosted server reads it once a day and sends only its own version number with the request. It sends us no usage data or content.
+
+## 11. How long this licence lasts
+- This licence lasts until it ends under this section.
+- You may end it at any time by uninstalling and deleting the Software.
+- It ends automatically, without notice, if you breach it.
+- We may end it for everyone with 30 days' notice on our website or in the Software, for example if we stop offering the Software.
+- When it ends, you must stop using the Software and delete all copies. Sections 5, 7, 12, 13 and 15 continue to apply.
+
+## 12. No warranty
+The Software is provided **"as is"**, free of charge, without warranties of any kind, express or implied, including merchantability, fitness for a particular purpose, non-infringement, accuracy, availability, or that it will be error-free or secure. You are responsible for reviewing what your AI agents do through the Software, including anything you approve.
+
+## 13. Limitation of liability
+To the maximum extent the law allows:
+- we are not liable for any indirect, incidental, special, consequential or punitive damages, or for loss of profits, revenue, data or goodwill;
+- our total liability for all claims relating to the Software is limited to **INR 8,000 (about USD 100)**.
+
+Nothing in this licence limits liability that the law does not allow to be limited.
+
+## 14. Transfer
+- You may not transfer this licence without our written permission.
+- We may transfer this licence and our rights in the Software, for example to a company formed to run messag.ai.
+
+## 15. Governing law and disputes
+This licence is governed by the laws of India. The courts at Lucknow, Uttar Pradesh, have exclusive jurisdiction, subject to any mandatory rights you have where you live.
+
+## 16. Whole agreement and changes
+- This licence is the whole agreement about the Software. The hosted service is covered separately by our Terms of Service.
+- If a court finds part of it unenforceable, the rest still applies.
+- We may publish new versions of this licence. A new version applies to Software versions released with it; your existing copies stay under the version they came with.
+
+## 17. Contact
+hello@messag.ai

@@ -1,0 +1,24 @@
+# messag.ai behind Caddy: HTTPS with automatic certificates for MESSAG_DOMAIN (Let's Encrypt or ZeroSSL; the
+# domain's DNS must point at this server and ports 80 and 443 must be reachable). For MESSAG_DOMAIN=localhost Caddy
+# uses its own local certificate authority instead.
+#
+# Optional: an address for certificate notices from Let's Encrypt. Set MESSAG_ACME_EMAIL in .env, remove the "# " in
+# front of the three lines below, then `docker compose restart caddy`. (Left on with an empty MESSAG_ACME_EMAIL, Caddy
+# refuses to start, so it is off by default; certificates work without it.)
+# {
+# 	email {$MESSAG_ACME_EMAIL}
+# }
+
+{$MESSAG_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy gateway:17080 {
+		# The gateway rate-limits per client address from this header; set it to the real client and never pass
+		# one a client sent.
+		header_up -CF-Connecting-IP
+		header_up CF-Connecting-IP {remote_host}
+		# The portal's sign-in cookie and redirects follow the scheme the browser used: Caddy sends it as
+		# X-Forwarded-Proto by default (a header_up line for it only adds a warning at start).
+		# Live feed (Server-Sent Events) and websockets: no buffering, no timeout.
+		flush_interval -1
+	}
+}

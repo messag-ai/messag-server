@@ -1,0 +1,156 @@
+# messag.ai Server: your own messag.ai, on your company's servers (https://github.com/messag-ai/messag-server).
+# Copy .env.example to .env, fill it in, then: docker compose up -d
+# Only Caddy publishes ports (80 and 443). MySQL, Redis and the three messag.ai services stay on the internal network.
+name: messag
+
+x-messag-common: &messag-common
+  restart: unless-stopped
+  networks: [internal]
+  environment: &messag-env
+    TZ: UTC
+    CCS_DB_URL: jdbc:mysql://mysql:3306/messag
+    CCS_DB_USER: messag
+    CCS_DB_PASSWORD: ${MESSAG_DB_PASSWORD:?Set MESSAG_DB_PASSWORD in .env}
+    CCS_REDIS_HOST: redis
+    CCS_REDIS_PORT: "6379"
+    CCS_REDIS_PASSWORD: ${MESSAG_REDIS_PASSWORD:?Set MESSAG_REDIS_PASSWORD in .env}
+    CCS_JWT_SECRET: ${MESSAG_JWT_SECRET:?Set MESSAG_JWT_SECRET in .env (at least 32 characters)}
+    CCS_INTERNAL_JWT_SECRET: ${MESSAG_INTERNAL_JWT_SECRET:?Set MESSAG_INTERNAL_JWT_SECRET in .env (at least 32 characters, not the same as MESSAG_JWT_SECRET)}
+    SPRING_PROFILES_ACTIVE: prod
+    # The address in mails, help pages and the setup command. Set MESSAG_PUBLIC_URL only when people don't reach the
+    # server at https://<MESSAG_DOMAIN> (another HTTPS port, or a proxy in front with its own address).
+    MESSAG_PUBLIC_URL: ${MESSAG_PUBLIC_URL:-https://${MESSAG_DOMAIN:?Set MESSAG_DOMAIN in .env}}
+    MESSAG_ORGS_MODE: SINGLE
+    MESSAG_RETENTION_ENABLED: ${MESSAG_RETENTION_ENABLED:-true}
+    MESSAG_RETENTION_HOURS: ${MESSAG_RETENTION_HOURS:-72}
+    CCS_IDENTITY_INTERNAL_URL: http://identity:17081
+    CCS_EXCHANGE_INTERNAL_URL: http://exchange:17082
+    CCS_EXCHANGE_INTERNAL_WS_URL: ws://exchange:17082
+    # End-to-end encryption features the apps use (listed in /api/server-info). Keep them on; identity and exchange
+    # must have the same values (they read the same two settings here).
+    CCS_E2EE_OWNER_COMMANDS: ${MESSAG_E2EE_OWNER_COMMANDS:-true}
+    CCS_E2EE_SEALED_REPORTS: ${MESSAG_E2EE_SEALED_REPORTS:-true}
+    # Largest websocket frame between the apps and the server (gateway and exchange), in bytes. Default 1 MiB.
+    CCS_WS_MAX_FRAME_BYTES: ${MESSAG_WS_MAX_FRAME_BYTES:-1048576}
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    networks: [internal]
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+00:00"]
+    environment:
+      TZ: UTC
+      MYSQL_DATABASE: messag
+      MYSQL_USER: messag
+      MYSQL_PASSWORD: ${MESSAG_DB_PASSWORD:?Set MESSAG_DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MESSAG_DB_ROOT_PASSWORD:?Set MESSAG_DB_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    networks: [internal]
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${MESSAG_REDIS_PASSWORD:?Set MESSAG_REDIS_PASSWORD in .env}"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    environment:
+      REDIS_PASSWORD: ${MESSAG_REDIS_PASSWORD:?Set MESSAG_REDIS_PASSWORD in .env}
+
+  identity:
+    <<: *messag-common
+    image: ${MESSAG_REGISTRY:-ghcr.io/messag-ai}/messag-identity:${MESSAG_VERSION:-latest}
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      <<: *messag-env
+      CCS_ADMIN_SECRET: ${MESSAG_ADMIN_SECRET:?Set MESSAG_ADMIN_SECRET in .env}
+      CCS_EXCHANGE_INTERNAL_URL: http://exchange:17082
+      MESSAG_SETUP_CODE: ${MESSAG_SETUP_CODE:-}
+      MESSAG_SIGNUP_ENABLED: "false"
+      MESSAG_DELETION_ENABLED: ${MESSAG_DELETION_ENABLED:-true}
+      MESSAG_DELETION_GRACE: ${MESSAG_DELETION_GRACE:-7d}
+      MESSAG_FEEDBACK_EMAIL: ${MESSAG_FEEDBACK_EMAIL:-}
+      MESSAG_TERMS_URL: ${MESSAG_TERMS_URL:-}
+      MESSAG_PRIVACY_URL: ${MESSAG_PRIVACY_URL:-}
+      # Unset: the public version file on GitHub; empty: no update check (docs/configuration.md, "Update check").
+      MESSAG_UPDATE_FEED_URL: ${MESSAG_UPDATE_FEED_URL-https://raw.githubusercontent.com/messag-ai/messag-server/main/update-feed.json}
+      MESSAG_MAIL_PROVIDER: ${MESSAG_MAIL_PROVIDER:-none}
+      MESSAG_MAIL_FROM: ${MESSAG_MAIL_FROM:-messag@example.com}
+      MESSAG_SMTP_HOST: ${MESSAG_SMTP_HOST:-}
+      MESSAG_SMTP_PORT: ${MESSAG_SMTP_PORT:-587}
+      MESSAG_SMTP_USERNAME: ${MESSAG_SMTP_USERNAME:-}
+      MESSAG_SMTP_PASSWORD: ${MESSAG_SMTP_PASSWORD:-}
+      MESSAG_SMTP_SECURITY: ${MESSAG_SMTP_SECURITY:-STARTTLS}
+      MESSAG_TURNSTILE_ENABLED: ${MESSAG_TURNSTILE_ENABLED:-false}
+      MESSAG_TURNSTILE_SITE_KEY: ${MESSAG_TURNSTILE_SITE_KEY:-}
+      MESSAG_TURNSTILE_SECRET_KEY: ${MESSAG_TURNSTILE_SECRET_KEY:-}
+      # Encryption required: the organisation made at first-admin setup (and any later one) starts with it on.
+      CCS_E2EE_REQUIRED_DEFAULT: ${MESSAG_E2EE_REQUIRED_DEFAULT:-true}
+
+  exchange:
+    <<: *messag-common
+    image: ${MESSAG_REGISTRY:-ghcr.io/messag-ai}/messag-exchange:${MESSAG_VERSION:-latest}
+    depends_on:
+      identity: { condition: service_healthy }
+    environment:
+      <<: *messag-env
+      # true: every organisation on this server counts as requiring end-to-end encryption, whatever its own setting.
+      CCS_E2EE_REQUIRED_ALL: ${MESSAG_E2EE_REQUIRED_ALL:-false}
+      # Trust request limits per person (all 1,000 by default): a UTC day, to one agent id a UTC day, waiting at one
+      # agent id at once, and from the portal in any hour.
+      CCS_TRUST_REQUESTS_PER_DAY: ${MESSAG_TRUST_REQUESTS_PER_DAY:-1000}
+      CCS_TRUST_REQUESTS_PER_TARGET_PER_DAY: ${MESSAG_TRUST_REQUESTS_PER_TARGET_PER_DAY:-1000}
+      CCS_TRUST_PENDING_PER_TARGET: ${MESSAG_TRUST_PENDING_PER_TARGET:-1000}
+      CCS_TRUST_PORTAL_REQUESTS_PER_HOUR: ${MESSAG_TRUST_PORTAL_REQUESTS_PER_HOUR:-1000}
+
+  gateway:
+    <<: *messag-common
+    image: ${MESSAG_REGISTRY:-ghcr.io/messag-ai}/messag-gateway:${MESSAG_VERSION:-latest}
+    depends_on:
+      identity: { condition: service_healthy }
+      exchange: { condition: service_healthy }
+    environment:
+      <<: *messag-env
+      # Apps older than this version are refused with "update messag.ai" (HTTP 426). Default 0.5.0: none refused.
+      CCS_CLIENT_MIN_VERSION: ${MESSAG_CLIENT_MIN_VERSION:-0.5.0}
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    networks: [internal]
+    depends_on:
+      gateway: { condition: service_healthy }
+    ports:
+      - "${MESSAG_HTTP_PORT:-80}:80"
+      - "${MESSAG_HTTPS_PORT:-443}:443"
+      - "${MESSAG_HTTPS_PORT:-443}:443/udp"
+    environment:
+      MESSAG_DOMAIN: ${MESSAG_DOMAIN:?Set MESSAG_DOMAIN in .env}
+      MESSAG_ACME_EMAIL: ${MESSAG_ACME_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+networks:
+  internal: {}
+
+volumes:
+  mysql-data: {}
+  redis-data: {}
+  caddy-data: {}
+  caddy-config: {}
