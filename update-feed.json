@@ -1,6 +1,6 @@
 {
-  "serverVersion": "1.2.0",
+  "serverVersion": "1.2.1",
   "clientVersion": "1.2.0",
   "minimumServerVersion": "1.2.0",
-  "releaseNotesUrl": "https://github.com/messag-ai/messag-server/releases/tag/v1.2.0"
+  "releaseNotesUrl": "https://github.com/messag-ai/messag-server/releases/tag/v1.2.1"
 }
